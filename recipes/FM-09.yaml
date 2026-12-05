@@ -1,0 +1,29 @@
+# Execution phase: callee crash mid-task, then restart (Person 1)
+fm: FM-09
+phase: execution
+name: Callee crash mid-task
+kit_task: T-000002
+transport: poll
+profile: apigee-default
+tools: [student-rig]
+how_induced: >
+  Callee fault crash_after_s=20: the process exits (os._exit) 20 s into a 40 s task. A
+  supervisor in the rig restarts it on the same port 10 s later, like a process manager would.
+  Naive run: the callee keeps tasks in memory, so the task is simply gone.
+  Contract run: the callee keeps tasks in SQLite (SDK DatabaseTaskStore).
+callee_faults:
+  naive:    {crash_after_s: 20, fixed_ms: 40000}
+  contract: {crash_after_s: 20, fixed_ms: 40000, dedup: true}
+faults_after_restart:
+  naive:    {fixed_ms: 40000}
+  contract: {fixed_ms: 40000, dedup: true}
+restart_after_crash: true
+restart_delay_s: 10
+persistent: {naive: false, contract: true}
+mitigation: >
+  Callee: tasks and the messageId table live in SQLite; on startup every task still SUBMITTED
+  or WORKING is marked FAILED with failureClass INTERRUPTED_BY_RESTART, retryable=true,
+  sideEffects=none (no worker exists for it, so "working" would be a lie). Caller: polling errors
+  during the outage are told to the seller as "trouble checking"; a retryable failure with no
+  side effects is resent once, visibly, with a new messageId, inside the original hard budget.
+seed: 20260907

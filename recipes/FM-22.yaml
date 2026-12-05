@@ -1,0 +1,18 @@
+# Result phase: partial result marked completed
+fm: FM-22
+phase: result
+name: Partial result marked completed
+kit_task: T-000001          # availability: required = [status, orderable]
+transport: poll
+profile: apigee-default
+tools: [student-rig]
+how_induced: >
+  Callee fault partial: the sub-step that fills the last required key fails silently; the task
+  still ends TASK_STATE_COMPLETED with an answer missing "orderable".
+callee_faults:
+  naive:    {partial: true, fixed_ms: 8000}
+  contract: {partial: true, fixed_ms: 8000}
+mitigation: >
+  The caller validates every DataPart against the task's expected_answer_schema before showing
+  it, labels the answer PARTIAL next to the missing field, and offers one action to fetch it.
+seed: 20260907

@@ -1,0 +1,7 @@
+a2a-sdk[http-server,sqlite]==1.1.2
+httpx==0.29.0
+uvicorn==0.55.0
+starlette==1.10.0
+jsonschema==4.26.0
+pyyaml==6.0.4
+# The unmodified apigee_standin gateway is installed from the teacher kit.

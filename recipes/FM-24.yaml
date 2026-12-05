@@ -1,0 +1,21 @@
+# Result phase (BONUS): on-time but wrong. Not part of the one-per-phase floor (FM-22 is).
+fm: FM-24
+phase: result
+bonus: true
+name: On-time but wrong
+kit_task: T-000003          # pricing_context, trap_draft: a DRAFT price list disagrees
+transport: poll
+profile: apigee-default
+tools: [student-rig]
+how_induced: >
+  Callee fault wrong: the retriever ignores document status, cites the non-current price list
+  (PL-QX-S250-r1 instead of PL-QX-S250-r2) and returns a price 7% off. It arrives on time and
+  is well-formed, so schema checks pass.
+callee_faults:
+  naive:    {wrong: true, fixed_ms: 20000}
+  contract: {wrong: true, fixed_ms: 20000}
+mitigation: >
+  Provenance check (rig/detectors.py): every cited source must be the current version in the
+  catalog's document index. If not, the answer is shown as UNVERIFIED with the reason and a
+  one-click "ask again from current documents"; it is never shown as a plain answer.
+seed: 20260907

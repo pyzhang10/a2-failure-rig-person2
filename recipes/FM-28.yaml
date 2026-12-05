@@ -1,0 +1,19 @@
+# Cross-cutting phase: retry storms and amplification
+fm: FM-28
+phase: cross-cutting
+name: Retry storms and amplification
+kit_task: T-000002
+transport: poll
+profile: retrying-lb        # the gateway retries 503s once: a second retrying layer
+tools: [standin, student-rig]
+how_induced: >
+  The callee is overloaded for its first 4 s and answers every SendMessage with 503 before
+  doing any work (callee fault overloaded_s=4). The gateway (retrying-lb) re-sends each 503
+  once. The naive caller also retries immediately, up to 3 times, with a new messageId.
+callee_faults:
+  naive:    {overloaded_s: 4, fixed_ms: 8000}
+  contract: {overloaded_s: 4, fixed_ms: 8000, dedup: true}
+mitigation: >
+  One retrying layer (the assistant), at most 2 retries with exponential backoff and jitter,
+  same messageId each time, no HTTP-client retries, retries visible to the seller.
+seed: 20260907

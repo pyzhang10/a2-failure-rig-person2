@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synthetic product assistant</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:900px;margin:32px auto;padding:0 20px;color:#18232b}h1{font-size:26px}label{display:inline-block;margin:5px 12px 5px 0}input,select,button{font:inherit;padding:7px;margin:4px}button{cursor:pointer}article{border:1px solid #bfc8ce;padding:16px;margin:18px 0;border-radius:6px}pre{white-space:pre-wrap;overflow-wrap:anywhere}small{color:#53616b}.messages{border-left:3px solid #bfc8ce;padding-left:12px}.error{color:#a11212}</style>
+<h1>Synthetic product assistant</h1>
+<p>Submit a lookup, check its status, or return to a saved request. All data in this demonstration is synthetic.</p>
+<form id="submit"><label>Task reference <input id="task" value="T-000002" required></label>
+<label>Updates <select id="transport"><option value="poll">Status polling</option><option value="stream">Live stream</option></select></label>
+<button type="submit">Start lookup</button></form>
+<p id="notice" role="status"></p><h2>Request history</h2><main id="history"></main>
+<script>
+const $=s=>document.querySelector(s);
+function node(tag,text){let e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e}
+async function post(url,body){let r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d}
+function button(label,ref,action,extra={}){let b=node('button',label);b.type='button';b.onclick=async()=>{try{await post('/api/requests/'+ref,{action,...extra});await refresh()}catch(e){$('#notice').textContent=e.message}};return b}
+$('#submit').onsubmit=async e=>{e.preventDefault();try{let d=await post('/api/requests',{task_ref:$('#task').value,transport:$('#transport').value});$('#notice').textContent='Saved request '+d.ref;await refresh()}catch(err){$('#notice').textContent=err.message}};
+async function refresh(){try{let r=await fetch('/api/requests');let d=await r.json();let root=$('#history');let focused=document.activeElement;let editing=focused&&focused.dataset.reply; if(editing)return;root.replaceChildren();for(let q of d.requests){let card=node('article');card.append(node('h3',q.ref),node('p',q.ack_text||'Imported request'),node('strong','Saved status: '+q.state));let msgs=node('div');msgs.className='messages';for(let m of d.events.filter(e=>e.ref===q.ref))msgs.append(node('p',m.text));card.append(msgs);if(q.result&&q.result.answer!==null&&q.result.answer!==undefined)card.append(node('pre',JSON.stringify(q.result.answer,null,2)));card.append(button('Check status',q.ref,'check'));if(!q.closed){card.append(button('Cancel request',q.ref,'cancel'),button('Resume request',q.ref,'resume'));if(q.a2a_state==='TASK_STATE_INPUT_REQUIRED'){let reply=node('input');reply.dataset.reply=q.ref;reply.placeholder='Your reply';let send=node('button','Send reply');send.onclick=()=>post('/api/requests/'+q.ref,{action:'reply',reply:reply.value}).then(refresh).catch(e=>$('#notice').textContent=e.message);card.append(reply,send)}if(q.a2a_state==='TASK_STATE_AUTH_REQUIRED')card.append(button('Approve local synthetic lookup',q.ref,'authorize'))}root.append(card)}}catch(e){$('#notice').textContent='Connection unavailable. Saved requests will be shown when it returns.'}}
+refresh();setInterval(refresh,1500);
+</script></html>

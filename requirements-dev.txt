@@ -1,0 +1,7 @@
+-r requirements.txt
+pytest==9.2.0
+pytest-asyncio==1.5.0
+pytest-timeout==2.4.0
+# The teacher kit's FastAPI smoke server uses the pre-1.46 logging API.
+fastapi==0.165.1
+opentelemetry-api==1.45.0

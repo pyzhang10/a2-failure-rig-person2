@@ -1,0 +1,28 @@
+# Streaming phase: stream severed without a terminal event
+fm: FM-15
+phase: streaming
+name: Stream severed without a terminal event
+kit_task: T-000002
+transport: stream
+profile: apigee-streaming   # live SSE relay
+profile_overrides:          # ad-hoc profile via the stand-in admin API
+  request_streaming: true
+  response_streaming: true
+  ingress_timeout_ms: 40000 # whole-exchange cap (Apigee X: 300 s, fixed); cut at 40 s here
+tools: [standin, student-rig]
+how_induced: >
+  Gateway profile apigee-streaming with the whole-exchange (ingress) cap set to 40 s through the
+  stand-in admin API. The task takes about 76 s, so the gateway severs the SSE stream 40 s in
+  with no final event while the task keeps running on the callee. This is the same failure a
+  long-tail task (5 to 8 min) hits against Apigee X's fixed 300 s cap. Note: a silent gap
+  alone does NOT cut the stream at real speed, because the SDK's SSE server sends keep-alive
+  pings that reset the 55 s idle timer (finding from our first real-speed run).
+callee_faults:
+  naive:    {silent_gap_s: 70, no_heartbeat: true, fixed_ms: 6000}
+  contract: {silent_gap_s: 70, no_heartbeat: true, fixed_ms: 6000}
+mitigation: >
+  End-of-stream is not a state: on a cut, GetTask immediately, then keep following the task by
+  polling inside the hard budget. The open request is in the SQLite store, so a reload
+  (simulated at reload_at_s) picks it up again.
+reload_at_s: 55            # contract run only: close the "tab" after the cut, then reopen
+seed: 20260907

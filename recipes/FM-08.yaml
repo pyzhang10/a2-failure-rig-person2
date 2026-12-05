@@ -1,0 +1,20 @@
+# Execution phase: task hangs forever in WORKING
+fm: FM-08
+phase: execution
+name: Task hangs forever in working
+kit_task: T-000001          # product_lookup (hard budget = min(2 x p95, 8 min) = 306 s)
+transport: poll
+profile: apigee-default
+tools: [student-rig, latency-schedule]
+how_induced: >
+  Callee fault hang: the task reaches WORKING and then never sends another event, heartbeat or
+  terminal state (same effect as a latency-schedule entry with outcome=hang).
+callee_faults:
+  naive:    {hang: true}
+  contract: {hang: true}
+mitigation: >
+  Async submit + GetTask polling; staleness rule (status.timestamp unchanged for 60 s = suspected
+  hang, told to the seller); hard budget from the timing profile, then CancelTask and an honest
+  failure message with the reference id.
+run_cap_s: 420             # stop the naive run here if it is still spinning
+seed: 20260907

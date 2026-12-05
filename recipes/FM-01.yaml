@@ -1,0 +1,22 @@
+# Submit phase: synchronous request timeout (Person 1)
+fm: FM-01
+phase: submit
+name: Synchronous request timeout
+kit_task: T-000002          # product_lookup, hard budget 306 s
+transport: poll
+profile: apigee-default     # 55 s target read timeout
+tools: [standin, student-rig]
+how_induced: >
+  The callee needs 75 s for this task (callee fault fixed_ms=75000, inside the timing
+  profile's retrieval-heavy range). A blocking SendMessage through apigee-default hits the
+  gateway's 55 s read timeout and gets a 504, while the callee keeps working.
+callee_faults:
+  naive:    {fixed_ms: 75000}
+  contract: {fixed_ms: 75000, dedup: true}
+persistent: {naive: false, contract: true}
+mitigation: >
+  Never hold a request open longer than the gateway allows. Submit with returnImmediately,
+  get the task id back in well under a second, then follow the task with GetTask polling inside
+  the skill's hard budget. A 504 on submit is "maybe started", so any resend reuses the same
+  messageId (callee dedup returns the existing task).
+seed: 20260907

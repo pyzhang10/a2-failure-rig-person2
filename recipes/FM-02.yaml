@@ -1,0 +1,18 @@
+# Submit phase: duplicate task created on client/gateway retry
+fm: FM-02
+phase: submit
+name: Duplicate task created on client retry
+kit_task: T-000002          # product_lookup, availability, fast
+transport: poll
+profile: retrying-lb        # stand-in re-sends a SendMessage that got 503
+tools: [standin, student-rig]
+how_induced: >
+  Gateway profile retrying-lb (retries once on 503). The callee accepts the first SendMessage,
+  starts the work, then answers 503 (callee fault status_503_once), so the gateway re-sends it.
+callee_faults:
+  naive:    {status_503_once: true, fixed_ms: 8000}
+  contract: {status_503_once: true, fixed_ms: 8000, dedup: true}
+mitigation: >
+  messageId is the idempotency key. The caller generates it once and reuses it on every retry;
+  the callee returns the existing task for a repeated messageId instead of starting a new one.
+seed: 20260907

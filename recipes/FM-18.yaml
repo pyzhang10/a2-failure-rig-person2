@@ -1,0 +1,23 @@
+# Callback phase: forged callback (FM-18) and replayed callback (FM-19) in one run
+fm: FM-18
+also: [FM-19]
+phase: callback
+name: Forged and replayed callbacks
+kit_task: T-000002
+transport: push
+profile: apigee-default
+tools: [student-rig]
+how_induced: >
+  The caller registers a push-notification webhook. 10 s into the work the rig posts a forged
+  TASK_STATE_COMPLETED callback for the same task id with a fabricated artifact and a made-up
+  signature. After the real completion arrives, the rig re-posts the captured legitimate
+  callback byte for byte (a replay).
+callee_faults:
+  naive:    {fixed_ms: 40000}
+  contract: {fixed_ms: 40000}
+forge_at_s: 10
+mitigation: >
+  HMAC signature over timestamp + delivery id + body, timestamp window, per-task token, known
+  task ids only, delivery-id de-duplication, and callbacks used only as a signal to call GetTask.
+  The side effect (CRM note) runs once per state transition.
+seed: 20260907
